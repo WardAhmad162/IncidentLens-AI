@@ -1,3 +1,4 @@
+import { ImportPanel } from "./Import";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
@@ -11,12 +12,12 @@ type Signal = {
   severity: string;
   message: string;
 };
-type Incident = Brief & {
+export type Incident = Brief & {
   service: string;
   description: string;
   events: Signal[];
 };
-type Report = {
+export type Report = {
   mode: string;
   status: string;
   elapsed_ms: number;
@@ -49,6 +50,7 @@ async function api<T>(path: string, body?: object): Promise<T> {
   return r.json();
 }
 function App() {
+  const [editing, edit] = useState(false);
   const [list, setList] = useState<Brief[]>([]),
     [incident, setIncident] = useState<Incident>();
   const [report, setReport] = useState<Report>(),
@@ -98,7 +100,12 @@ function App() {
     incident?.events.filter(
       (e) => !filter || [e.service, e.severity].includes(filter),
     ) || [];
-  const severity = incident?.events.find((e) => e.kind === "alert")?.severity;
+  const custom = incident?.id === "custom";
+  const severity = custom
+    ? ["critical", "error", "warning", "info", "unknown"].find((x) =>
+        incident.events.some((e) => e.severity === x),
+      )
+    : incident?.events.find((e) => e.kind === "alert")?.severity;
   return (
     <>
       <header>
@@ -106,7 +113,7 @@ function App() {
           <i>◎</i> IncidentLens <em>AI</em>
         </strong>
         <span>Team Navy</span>
-        <small>Synthetic demo</small>
+        <small>{custom ? "Imported · Local only" : "Synthetic demo"}</small>
       </header>
       <main>
         <div className="row">
@@ -114,13 +121,21 @@ function App() {
             <label>MIDNIGHT DEPLOY　/　INCIDENT REVIEW</label>
             <h1>{incident?.title || "Incident triage"}</h1>
           </div>
-          <div className="controls">
+          <div
+            className="controls"
+            hidden={editing}
+            style={editing ? { display: "none" } : undefined}
+          >
+            <button disabled={busy} onClick={() => edit(true)}>
+              Import incident
+            </button>
             <select
               aria-label="Scenario"
               disabled={busy}
               value={incident?.id || ""}
               onChange={(e) => load(e.target.value)}
             >
+              {custom && <option value="custom">Imported incident</option>}
               {list.map((x) => (
                 <option key={x.id} value={x.id}>
                   {x.title}
@@ -129,7 +144,8 @@ function App() {
             </select>
             <button
               className="primary"
-              disabled={busy || !incident}
+              hidden={custom}
+              disabled={busy || !incident || custom}
               onClick={() => load(incident!.id, true)}
             >
               {busy ? "Analyzing…" : "✦  Analyze live"}
@@ -144,7 +160,21 @@ function App() {
             </button>
           </p>
         )}
-        {incident && (
+        {editing && (
+          <ImportPanel
+            close={() => edit(false)}
+            apply={(i, r) => {
+              setIncident(i);
+              setReport(r);
+              setChecks([]);
+              setFocus("");
+              setFilter("");
+              setError(false);
+              edit(false);
+            }}
+          />
+        )}
+        {!editing && incident && (
           <>
             <div className="stats">
               {[
@@ -162,9 +192,14 @@ function App() {
             {report && incident.id === "deploy" && (
               <div className="insight">
                 <strong>Release comparison</strong>
-                <span>The DNS failure followed the hostname change by{" "}
-                  {(Date.parse(incident.events[2].timestamp) - Date.parse(incident.events[1].timestamp)) / 1000} seconds.
-                  Check v2 configuration first. The database and v1 still report healthy.</span>
+                <span>
+                  The DNS failure followed the hostname change by{" "}
+                  {(Date.parse(incident.events[2].timestamp) -
+                    Date.parse(incident.events[1].timestamp)) /
+                    1000}{" "}
+                  seconds. Check v2 configuration first. The database and v1
+                  still report healthy.
+                </span>
                 <div>{chips(["E02", "E03", "E05", "E07"])}</div>
               </div>
             )}
@@ -201,8 +236,8 @@ function App() {
                     className={focus === e.id ? "focus" : ""}
                   >
                     <code>
-                      {e.id}　{e.timestamp.slice(11, 19)}　
-                      <span className={e.severity}>{e.kind}</span>
+                      {e.id}　{custom ? e.timestamp : e.timestamp.slice(11, 19)}
+                      　<span className={e.severity}>{e.kind}</span>
                     </code>
                     <div>{e.message}</div>
                     <sub>{e.service}</sub>
@@ -274,8 +309,9 @@ function App() {
                     {s}
                   </label>
                 ))}
-                <h2>References</h2>
+                {!custom && <h2>References</h2>}
                 {report &&
+                  !custom &&
                   (report.sources.length ? (
                     report.sources.map((s) => (
                       <div key={s.id} id={s.id}>
@@ -290,18 +326,21 @@ function App() {
                       Curated · {new URL(report.curated).hostname} →
                     </a>
                   ))}
-                <p>Documentation guides checks only.</p>
+                {!custom && <p>Documentation guides checks only.</p>}
                 {report && (
                   <footer>
                     {Object.entries(report.providers).map(([k, v]) => (
                       <div key={k}>
-                        {k} · {v.replace("_", " ")}
+                        {k} · {v.replaceAll("_", " ")}
                       </div>
                     ))}
                     {report.status} · {report.elapsed_ms} ms
                   </footer>
                 )}
-                <button disabled={busy} onClick={() => load(incident.id)}>
+                <button
+                  disabled={busy}
+                  onClick={() => load(custom ? "deploy" : incident.id)}
+                >
                   Reset to demo
                 </button>
               </section>

@@ -264,3 +264,8 @@ footer {
 }
 .insight strong { font-size: 14px; color: var(--cyan); }
 .insight span { flex: 1 1 360px; }
+.importer {margin:24px auto;max-width:940px}
+.importer textarea {width:100%;min-height:200px;background:#081323;color:white;border:1px solid var(--line);padding:14px;margin:16px 0;border-radius:8px}
+.importer input[type=file]{width:250px;height:auto;max-width:100%}
+.controls {flex-wrap:wrap;max-width:100%}
+.importer p[role=status] {color:var(--cyan)}

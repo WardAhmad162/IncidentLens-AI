@@ -1,0 +1,6 @@
+timestamp,service,kind,severity,message
+2026-12-31T22:03:00Z,identity,metric,info,Certificate check passed on replica B
+2027-01-01T00:00:00+02:00,identity,deploy,info,Rotated TLS certificate for login gateway
+2026-12-31T22:00:13Z,identity,log,error,TLS handshake failed on replica A
+2026-12-31T22:00:19Z,database,metric,info,Database healthy
+2026-12-31T22:01:00Z,identity,alert,critical,Authentication failed for 140 requests

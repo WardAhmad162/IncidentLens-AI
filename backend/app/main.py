@@ -1,3 +1,4 @@
+from .imports import Upload, normalize, rank
 import json
 import os
 import time
@@ -339,5 +340,43 @@ def analyze(body: Selection):
         if warnings
         else "complete",
         warnings=warnings,
+        elapsed_ms=round((time.monotonic() - start) * 1000),
+    )
+
+
+@app.post("/api/preview")
+def preview(body: Upload):
+    events = normalize(body)
+    return dict(
+        id="custom",
+        title="Imported incident",
+        events=events,
+        service=", ".join(sorted({e["service"] for e in events})),
+        description=f"{len(events)} observations",
+    )
+
+
+@app.post("/api/analyze/custom")
+def custom(body: Upload):
+    start = time.monotonic()
+    incident = preview(body)
+    events = incident["events"]
+    items = [Finding(**item) for item in rank(events)]
+    validate(items, events, [])
+    steps = [h.title.split(" · ")[0] + ": " + h.missing_evidence for h in items]
+    if not steps:
+        steps = ["Collect same-service traces, change timestamps and baseline metrics."]
+    return dict(
+        incident=incident,
+        hypotheses=items,
+        steps=steps,
+        sources=[],
+        curated=None,
+        providers=dict(nebius="not_run", tavily="not_run"),
+        mode="Rule-based analysis",
+        status="complete" if items else "insufficient evidence",
+        warnings=[
+            "Local analysis only. Correlations within five minutes need human review."
+        ],
         elapsed_ms=round((time.monotonic() - start) * 1000),
     )
