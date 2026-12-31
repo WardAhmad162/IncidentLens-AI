@@ -1,0 +1,266 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  background: #080f1c;
+  color: #edf4ff;
+  font: 14px/1.5 system-ui;
+  --line: #24334a;
+  --cyan: #55e4ce;
+  --muted: #a0b2ca;
+}
+header,
+.row,
+.controls,
+h2,
+strong {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+header {
+  padding: 16px 4%;
+  border-bottom: 1px solid var(--line);
+  background: #0c1525;
+  color: var(--muted);
+}
+strong {
+  color: white;
+  font-size: 20px;
+  gap: 6px;
+}
+em,
+i,
+a,
+label,
+code span {
+  color: var(--cyan);
+  font-style: normal;
+}
+i {
+  font-size: 28px;
+  margin-right: 5px;
+}
+small {
+  margin-left: auto;
+  border: 1px solid #40516b;
+  border-radius: 20px;
+  padding: 4px 10px;
+  font: 12px monospace;
+  color: #c6d6f0;
+}
+main {
+  width: 92%;
+  max-width: 1500px;
+  margin: 34px auto;
+}
+.row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+h1 {
+  font-size: clamp(26px, 3vw, 38px);
+  letter-spacing: -1px;
+  margin: 4px 0 0;
+}
+button,
+select {
+  cursor: pointer;
+  background: #162339;
+  border: 1px solid #334562;
+  color: inherit;
+  padding: 11px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+button:hover,
+select:hover {
+  border-color: var(--cyan);
+}
+button:disabled {
+  opacity: 0.6;
+}
+.primary {
+  background: var(--cyan);
+  color: #061a25;
+}
+.stats,
+.grid {
+  display: grid;
+  gap: 16px;
+  margin: 24px 0;
+}
+.stats {
+  grid-template-columns: 0.75fr 1fr 1.5fr 1.2fr;
+}
+.grid {
+  grid-template-columns: 1.1fr 1fr 0.9fr;
+  align-items: start;
+}
+.stats > div,
+section {
+  padding: 20px;
+  background: #101b2d;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+label,
+code,
+footer {
+  font: 12px/1.6 monospace;
+  letter-spacing: 0.5px;
+}
+label {
+  text-transform: uppercase;
+}
+.stats label,
+p,
+sub,
+code,
+footer {
+  color: var(--muted);
+}
+b {
+  display: block;
+  font-size: 18px;
+  margin-top: 6px;
+}
+.critical,
+.error {
+  color: #ff8799;
+}
+.warning,
+[role="alert"] {
+  color: #ffca77;
+}
+h2 {
+  font-size: 17px;
+  margin: 0 0 16px;
+  gap: 8px;
+}
+section select {
+  width: 100%;
+  margin-bottom: 8px;
+}
+article {
+  padding: 12px 0 10px 15px;
+  border-left: 1px solid #344864;
+  margin-left: 5px;
+  position: relative;
+}
+article:before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 18px;
+  background: #6da4fe;
+  border-radius: 50%;
+  width: 9px;
+  height: 9px;
+}
+article div {
+  margin-top: 4px;
+}
+.focus {
+  background: #153747;
+  outline: 1px solid var(--cyan);
+}
+aside,
+.note,
+footer {
+  padding: 14px;
+  border-radius: 10px;
+  background: #17263d;
+  margin-bottom: 16px;
+}
+aside:first-of-type {
+  border: 1px solid #27726f;
+  background: linear-gradient(135deg, #123238, #142236);
+}
+h3 {
+  font-size: 19px;
+  margin: 6px 0;
+}
+p {
+  font-size: 13px;
+}
+.chip {
+  padding: 3px 6px;
+  margin: 2px;
+  background: #20344c;
+  color: #98caff;
+  font: 12px monospace;
+}
+.note {
+  margin: 0;
+  background: #0c1729;
+  color: #c2cde0;
+  font-size: 13px;
+}
+.step {
+  display: flex;
+  gap: 10px;
+  font: inherit;
+  color: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+input {
+  accent-color: var(--cyan);
+  align-self: flex-start;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+.step + h2 {
+  margin-top: 20px;
+}
+footer {
+  text-transform: capitalize;
+}
+@media (max-width: 960px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .controls {
+    flex-wrap: wrap;
+  }
+  header span {
+    display: none;
+  }
+  .stats > div {
+    padding: 12px;
+  }
+  b {
+    font-size: 15px;
+  }
+  main {
+    margin: 16px auto;
+  }
+  header {
+    gap: 4px;
+  }
+  strong {
+    font-size: 17px;
+  }
+}
+.insight {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  border-radius: 10px;
+  background: #112b35;
+  border-left: 3px solid var(--cyan);
+}
+.insight strong { font-size: 14px; color: var(--cyan); }
+.insight span { flex: 1 1 360px; }
