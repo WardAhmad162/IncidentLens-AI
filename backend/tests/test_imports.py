@@ -134,3 +134,13 @@ def test_fallback(monkeypatch, code):
     assert data["providers"] == dict(nebius="not_configured", tavily="failed")
     assert str(code) in data["warnings"][0]
     assert data["mode"] == "Deterministic fixture demo" and not data["sources"]
+
+
+def test_many_releases_do_not_inflate_confidence():
+    events = [dict(row, kind="deploy")] * 10 + [row]
+    item = post(events).json()["hypotheses"][0]
+    assert item["supporting_event_ids"] == ["E10", "E11"]
+
+
+def test_malformed_offset():
+    assert post([dict(row, timestamp="2027-01-01T00:00:00+02:68")]).status_code == 422

@@ -30,7 +30,7 @@ class Row(BaseModel):
     @classmethod
     def utc(cls, value):
         if not isinstance(value, str) or not re.fullmatch(
-            r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|[+-]\d\d:\d\d)", value
+            r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|[+-]\d\d:[0-5]\d)", value
         ):
             raise ValueError("Expected ISO timestamp with offset")
         return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(
@@ -142,15 +142,14 @@ def rank(events):
                     continue
                 support = []
                 against = []
-                changed = False
+                changed = None
                 delay = False
                 for stamp, row, text in stream:
                     delta = (stamp - time).total_seconds()
                     if abs(delta) > 300:
                         continue
                     if row["kind"] == "deploy" and delta <= 0:
-                        changed = True
-                        support.append(row["id"])
+                        changed = row["id"]
                     elif (
                         row["severity"] == "info"
                         and re.search(health, text)
@@ -168,18 +167,22 @@ def rank(events):
                             r"latency|delay|backlog|queue grew", text
                         )
                         if delayed and row != event:
-                            delay = True
+                            delay = row["id"]
                         if delayed or re.search(pattern, text):
                             support.append(row["id"])
+                # Count only the nearest preceding release, even during deploy churn.
+                if changed:
+                    support.append(changed)
                 if (
                     len(support) < 2
                     or (title == "Worker saturation" and not delay)
                     or (title == "Regression after a change" and not changed)
                 ):
                     continue
-                cited = support[:7]
-                if event["id"] not in cited:
-                    cited.append(event["id"])
+                # Preserve the trigger, change and paired delay under the citation cap.
+                required = [x for x in (event["id"], changed, delay) if x]
+                selected = list(dict.fromkeys(required + support))[:8]
+                cited = [row["id"] for _, row, _ in stream if row["id"] in selected]
                 score = len(cited) - len(against)
                 if best is None or score > best[0]:
                     best = (

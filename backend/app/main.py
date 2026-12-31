@@ -89,7 +89,7 @@ cases = {
 }
 
 
-# Only trusted fixture IDs cross the API. No arbitrary log uploads or prompts.
+# Only synthetic fixture IDs can enter the optional provider path.
 class Selection(BaseModel):
     model_config = ConfigDict(extra="forbid")
     scenario_id: Literal["deploy", "queue", "sparse"]
