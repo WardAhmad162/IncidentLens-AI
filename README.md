@@ -38,6 +38,7 @@ python -m pip install playwright
 python -m playwright install chromium
 python docs/smoke.py
 python docs/import_smoke.py
+python docs/sensitivity_smoke.py
 ~~~
 
 ## Two-minute walkthrough
@@ -80,3 +81,12 @@ Copy .env.example to .env at the root without replacing existing values. Configu
 In the final check Nebius was unconfigured and Tavily access was blocked. No live quality or latency is established. Before judging, confirm provider rules and test authorized access, verifying model, elapsed time, cited IDs and returned links. [Nebius](https://docs.tokenfactory.nebius.com/quickstart) · [Tavily Search](https://docs.tavily.com/documentation/api-reference/endpoint/search) · [Keyless](https://docs.tavily.com/documentation/keyless)
 
 [Round 2 PDF](docs/Round-2.pdf) · [Round 2 slides](docs/IncidentLens-AI-Round-2.pptx) · [Previous evaluation](docs/evaluation.md)
+
+## Evidence sensitivity
+[Engineering prompt and implementation plan](docs/engineering-prompt.md) · [Sensitivity screenshot](docs/sensitivity.png)
+
+Import the rotation example, then exclude E05 in **What if?**. The server reruns local rules on the original upload minus that observation, preserving IDs. Confidence changes from low to moderate only because a conflict disappeared. Restore all before making decisions. A missing signal cannot establish causality.
+
+Select one exclusion at a time. Fixture mode rescores surviving authored candidates by support minus conflicts. Live model reports do not offer this control. Original facts remain visible in the timeline and summary. The latest active deployment sets the comparison anchor for that service. Counts cover non-runbook observations within five minutes on either side, stopping at the previous release. They are neither traffic rates nor proof of impact. Missing coverage appears explicitly.
+
+Expand **Why this finding?** to inspect the evidence. Export Markdown saves a local review of the selected state. It omits raw log bodies but includes service names and timestamps. Review the file before sharing. Changes to the analysis reset checklist marks.
