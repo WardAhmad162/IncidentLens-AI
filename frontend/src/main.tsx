@@ -1,4 +1,5 @@
-import { ImportPanel } from "./Import";
+import { confidence, explain, comparison, download } from "./review";
+import { ImportPanel, type Upload } from "./Import";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
@@ -59,17 +60,52 @@ function App() {
   const [filter, setFilter] = useState(""),
     [focus, setFocus] = useState(""),
     [checks, setChecks] = useState<number[]>([]);
+  const [original, save] = useState<Report>();
+  const [upload, store] = useState<Upload>();
+  const [excluded, exclude] = useState("");
+  const [failure, fail] = useState(false);
+  const release = incident && comparison(incident, excluded);
+  async function simulate(id: string) {
+    if (!incident || !original) return;
+    setBusy(true);
+    fail(false);
+    try {
+      const updated = id
+        ? await api<Report>(
+            upload
+              ? "analyze/custom?exclude=" + id
+              : "scenarios/" + incident.id + "/sensitivity?exclude=" + id,
+            upload,
+          )
+        : original;
+      setReport(updated);
+      exclude(id);
+      setFocus("");
+      setChecks([]);
+      setFilter("");
+    } catch {
+      fail(true);
+    } finally {
+      setBusy(false);
+    }
+  }
   async function load(id: string, live = false) {
     setBusy(true);
     setError(false);
     setReport(undefined);
+    save(undefined);
+    store(undefined);
+    exclude("");
+    fail(false);
     setFilter("");
     setFocus("");
     setChecks([]);
     try {
       if (!list.length) setList(await api<Brief[]>("scenarios"));
       setIncident(await api<Incident>("scenarios/" + id));
-      setReport(await api<Report>("analyze", { scenario_id: id, live }));
+      const result = await api<Report>("analyze", { scenario_id: id, live });
+      setReport(result);
+      save(result);
     } catch {
       setError(true);
     } finally {
@@ -163,7 +199,11 @@ function App() {
         {editing && (
           <ImportPanel
             close={() => edit(false)}
-            apply={(i, r) => {
+            apply={(i, r, data) => {
+              save(r);
+              store(data);
+              exclude("");
+              fail(false);
               setIncident(i);
               setReport(r);
               setChecks([]);
@@ -189,18 +229,74 @@ function App() {
                 </div>
               ))}
             </div>
-            {report && incident.id === "deploy" && (
+            {report && (
+              <div className="tools">
+                {report.mode !== "Nebius live" && (
+                  <>
+                    <strong>What if?</strong>
+                    <select
+                      aria-label="Exclude evidence"
+                      disabled={busy}
+                      value={excluded}
+                      onChange={(e) => simulate(e.target.value)}
+                    >
+                      <option value="">All evidence</option>
+                      {incident.events.map((e) => (
+                        <option key={e.id} value={e.id}>
+                          Exclude {e.id} · {e.kind}
+                        </option>
+                      ))}
+                    </select>
+                    {excluded && (
+                      <button disabled={busy} onClick={() => simulate("")}>
+                        Restore all
+                      </button>
+                    )}
+                  </>
+                )}
+                <button
+                  className="export"
+                  disabled={busy}
+                  onClick={() => download(incident, report, excluded, checks)}
+                >
+                  Export Markdown ↓
+                </button>
+              </div>
+            )}
+            {failure && (
+              <p role="alert">
+                Could not recalculate. Previous results retained.
+              </p>
+            )}
+            {excluded && original && report && (
+              <div role="status" className="delta">
+                Excluding {excluded} · Original observations retained. Leading
+                finding before and after
+                {[original, report].map((r, i) => (
+                  <div key={i}>
+                    {i ? "Revised" : "Baseline"} ·{" "}
+                    {r.hypotheses[0]
+                      ? r.hypotheses[0].title +
+                        " / " +
+                        confidence(r.hypotheses[0]) +
+                        " confidence"
+                      : "Insufficient evidence"}
+                  </div>
+                ))}
+              </div>
+            )}
+            {release && report && (
               <div className="insight">
                 <strong>Release comparison</strong>
+                {chips([release.change.id])}
                 <span>
-                  The DNS failure followed the hostname change by{" "}
-                  {(Date.parse(incident.events[2].timestamp) -
-                    Date.parse(incident.events[1].timestamp)) /
-                    1000}{" "}
-                  seconds. Check v2 configuration first. The database and v1
-                  still report healthy.
+                  {release.change.service} · Error or critical observations
+                  within 5 min
                 </span>
-                <div>{chips(["E02", "E03", "E05", "E07"])}</div>
+                <b>Before · {release.before}</b>
+                <b>After · {release.after}</b>
+                <span>First error · {release.delay}</span>
+                {release.first && chips([release.first.id])}
               </div>
             )}
             {report?.warnings.map((w) => (
@@ -233,14 +329,23 @@ function App() {
                   <article
                     key={e.id}
                     id={e.id}
-                    className={focus === e.id ? "focus" : ""}
+                    className={
+                      excluded === e.id
+                        ? "excluded"
+                        : focus === e.id
+                          ? "focus"
+                          : ""
+                    }
                   >
                     <code>
                       {e.id}　{custom ? e.timestamp : e.timestamp.slice(11, 19)}
                       　<span className={e.severity}>{e.kind}</span>
                     </code>
                     <div>{e.message}</div>
-                    <sub>{e.service}</sub>
+                    <sub>
+                      {e.service}
+                      {excluded === e.id ? " · EXCLUDED" : ""}
+                    </sub>
                   </article>
                 ))}
               </section>
@@ -258,13 +363,37 @@ function App() {
                   <aside key={i}>
                     <label>
                       0{i + 1}　/　
-                      {new Set(h.supporting_event_ids).size >= 3 &&
-                      !h.contradicting_event_ids.length
-                        ? "Moderate"
-                        : "Low"}{" "}
-                      confidence
+                      {confidence(h)} confidence
                     </label>
                     <h3>{h.title}</h3>
+                    <p>{explain(h)}</p>
+                    <details>
+                      <summary>Why this finding?</summary>
+                      <p>
+                        {custom
+                          ? "Local rules group matching signals within five minutes on one service."
+                          : report.mode === "Nebius live"
+                            ? "The model selected these observations. Verify their relevance."
+                            : "This example uses authored evidence links."}
+                      </p>
+                      {incident.events
+                        .filter(
+                          (e) =>
+                            h.supporting_event_ids.includes(e.id) ||
+                            h.contradicting_event_ids.includes(e.id),
+                        )
+                        .map((e) => (
+                          <p key={e.id}>
+                            <b>
+                              {h.supporting_event_ids.includes(e.id)
+                                ? "Supports"
+                                : "Challenges"}{" "}
+                              · {e.id}
+                            </b>{" "}
+                            {e.message}
+                          </p>
+                        ))}
+                    </details>
                     <p>Supporting facts {chips(h.supporting_event_ids)}</p>
                     <p>
                       Counterevidence{" "}

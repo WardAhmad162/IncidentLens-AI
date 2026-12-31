@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Incident, Report } from "./main";
 
-type Upload = { format: "json" | "csv"; content: string };
+export type Upload = { format: "json" | "csv"; content: string };
 async function send<T>(route: string, data: Upload): Promise<T> {
   const body = JSON.stringify(data);
   if (new Blob([body]).size > 100000)
@@ -23,7 +23,7 @@ export function ImportPanel({
   apply,
   close,
 }: {
-  apply: (i: Incident, r: Report) => void;
+  apply: (i: Incident, r: Report, data: Upload) => void;
   close: () => void;
 }) {
   const [data, set] = useState<Upload>({ format: "json", content: "" });
@@ -128,7 +128,7 @@ export function ImportPanel({
                   "analyze/custom",
                   data,
                 );
-                apply(result.incident, result);
+                apply(result.incident, result, data);
               })
             }
           >

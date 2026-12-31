@@ -144,3 +144,54 @@ def test_many_releases_do_not_inflate_confidence():
 
 def test_malformed_offset():
     assert post([dict(row, timestamp="2027-01-01T00:00:00+02:68")]).status_code == 422
+
+
+def test_exclusion_recomputes_without_renumbering():
+    data = dict(format="csv", content=sample)
+    original = client.post(route, json=data).json()
+    revised = client.post(route + "?exclude=E05", json=data).json()
+    assert original["incident"] == revised["incident"]
+    h = revised["hypotheses"][0]
+    assert h["supporting_event_ids"] == ["E01", "E02", "E04"]
+    assert h["contradicting_event_ids"] == []
+    assert client.post(route, json=data).json()["hypotheses"] == original["hypotheses"]
+
+
+def test_exclusion_can_force_abstention():
+    data = dict(format="json", content=json.dumps([row, row]))
+    assert client.post(route, json=data).json()["hypotheses"]
+    assert (
+        client.post(route + "?exclude=E01", json=data).json()["status"]
+        == "insufficient evidence"
+    )
+
+
+def test_unknown_exclusions():
+    assert (
+        client.post(
+            route + "?exclude=E99", json=dict(format="csv", content=sample)
+        ).status_code
+        == 422
+    )
+    assert (
+        client.get("/api/scenarios/deploy/sensitivity?exclude=E99").status_code == 422
+    )
+
+
+def test_fixture_original_unchanged():
+    response = client.get("/api/scenarios/deploy/sensitivity?exclude=E03").json()
+    assert len(response["hypotheses"]) == 1
+    assert "E03" not in str(response["hypotheses"])
+    assert (
+        len(m.demo["deploy"]) == 2 and "E03" in m.demo["deploy"][0].supporting_event_ids
+    )
+
+
+def test_exclusion_reorders_competing_services():
+    events = [row, row, dict(row, service="worker"), dict(row, service="worker")]
+    data = dict(format="json", content=json.dumps(events))
+    assert (
+        client.post(route, json=data).json()["hypotheses"][0]["title"].startswith("web")
+    )
+    revised = client.post(route + "?exclude=E01", json=data).json()
+    assert revised["hypotheses"][0]["title"].startswith("worker")

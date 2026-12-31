@@ -372,10 +372,10 @@ def preview(body: Upload):
 
 
 @app.post("/api/analyze/custom")
-def custom(body: Upload):
+def custom(body: Upload, exclude: str | None = None):
     start = time.monotonic()
     incident = preview(body)
-    events = incident["events"]
+    events = remaining(incident["events"], exclude)
     items = [Finding(**item) for item in rank(events)]
     validate(items, events, [])
     steps = [h.title.split(" · ")[0] + ": " + h.missing_evidence for h in items]
@@ -395,3 +395,42 @@ def custom(body: Upload):
         ],
         elapsed_ms=round((time.monotonic() - start) * 1000),
     )
+
+
+def remaining(events, exclude):
+    if exclude is None:
+        return events
+    active = [event for event in events if event["id"] != exclude]
+    if len(active) == len(events):
+        raise HTTPException(422, "Unknown evidence ID")
+    return active
+
+
+@app.get("/api/scenarios/{key}/sensitivity")
+def sensitivity(key: str, exclude: str):
+    events = remaining(detail(key)["events"], exclude)
+    report = analyze(Selection(scenario_id=key))
+    items = []
+    for item in report["hypotheses"]:
+        copy = item.model_copy(deep=True)
+        copy.supporting_event_ids = [
+            i for i in item.supporting_event_ids if i != exclude
+        ]
+        copy.contradicting_event_ids = [
+            i for i in item.contradicting_event_ids if i != exclude
+        ]
+        if copy.supporting_event_ids:
+            items.append(copy)
+    items.sort(
+        key=lambda h: len(h.contradicting_event_ids) - len(h.supporting_event_ids)
+    )
+    validate(items, events, [])
+    report.update(
+        hypotheses=items,
+        mode="Fixture sensitivity",
+        status="complete" if items else "insufficient evidence",
+        warnings=[
+            "Authored candidates rescored by remaining support minus conflicts. Original checks remain advisory."
+        ],
+    )
+    return report
