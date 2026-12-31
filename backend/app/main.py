@@ -281,12 +281,19 @@ def validate(items, events, sources):
     refs = {s["id"] for s in sources}
     for item in items:
         yes, no = set(item.supporting_event_ids), set(item.contradicting_event_ids)
+        for citations in (
+            item.supporting_event_ids,
+            item.contradicting_event_ids,
+            item.source_ids,
+        ):
+            if len(citations) != len(set(citations)):
+                raise ValueError("Duplicate citation")
         if not (yes | no) <= ids or yes & no or not set(item.source_ids) <= refs:
             raise ValueError("Invalid citation")
         import re
 
         if re.search(
-            r"https?://|\b[ES]\d+\b|[<>\x60]",
+            r"(?:[a-z]+:|//|www\.|\w+\.\w+)|\b[ES]\d+\b|[<>\x60]",
             item.title + " " + item.missing_evidence,
             re.I,
         ):
@@ -306,6 +313,11 @@ def analyze(body: Selection):
         try:
             sources = search(query, domain)
             providers["tavily"] = "live"
+        except httpx.HTTPStatusError as exc:
+            providers["tavily"] = "failed"
+            warnings.append(
+                f"Tavily HTTP {exc.response.status_code}. Showing curated documentation."
+            )
         except Exception:
             providers["tavily"] = "failed"
             warnings.append("Search unavailable. Showing curated documentation.")
@@ -325,6 +337,7 @@ def analyze(body: Selection):
                         "Nebius unavailable or output rejected. Using deterministic analysis."
                     )
             else:
+                providers["nebius"] = "not_configured"
                 warnings.append("Nebius not configured. Using deterministic analysis.")
     validate(items, case["events"], sources)
     return dict(
@@ -333,7 +346,9 @@ def analyze(body: Selection):
         sources=sources,
         curated=link,
         providers=providers,
-        mode="Nebius" if providers["nebius"] == "live" else "Deterministic demo",
+        mode="Nebius live"
+        if providers["nebius"] == "live"
+        else "Deterministic fixture demo",
         status="insufficient evidence"
         if not items
         else "partial"

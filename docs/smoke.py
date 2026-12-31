@@ -1,5 +1,4 @@
 from playwright.sync_api import sync_playwright
-from pathlib import Path
 import shutil
 
 with sync_playwright() as p:
@@ -10,12 +9,11 @@ with sync_playwright() as p:
     assert "7 seconds" in page.locator(".insight").inner_text()
     assert "moderate confidence" in page.locator("aside").first.inner_text().lower()
     assert "low confidence" in page.locator("aside").last.inner_text().lower()
-    assert "Deterministic demo" in page.locator(".stats").inner_text()
+    assert "Deterministic fixture demo" in page.locator(".stats").inner_text()
     for chip in page.locator("aside .chip").all():
         chip.click()
         assert page.locator(".focus").get_attribute("id") == chip.inner_text()
     page.evaluate("window.scrollTo(0,0)")
-    page.screenshot(path=str(Path(__file__).with_name("dashboard.png")), full_page=True)
     page.get_by_label("Filter evidence").select_option("critical")
     assert page.locator("article").count() == 1
     page.locator(".chip").first.click()
@@ -29,6 +27,5 @@ with sync_playwright() as p:
     assert page.locator("aside").count() == 0
     page.set_viewport_size({"width": 390, "height": 844})
     assert page.evaluate("document.documentElement.scrollWidth<=390")
-    page.screenshot(path=str(Path(__file__).with_name("mobile.png")), full_page=True)
     browser.close()
     print("Browser checks passed")
