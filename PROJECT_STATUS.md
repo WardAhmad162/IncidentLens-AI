@@ -1,3 +1,2 @@
 # Team Navy · Midnight Deploy
-Local MVP verified in deterministic mode. See docs/evaluation.md for commands and outcomes.
-The API uses server-owned fixtures instead of arbitrary event import. One structured inference follows search. Safety checks and rollback considerations are authored locally. The organizer permits deterministic mode for Round 2. Live provider verification, publication and submission remain outstanding.
+Round 3 local demo verified. See [evaluation](docs/final-evaluation.md) and [handoff](docs/final.md). Both provider checks remain outstanding. No Round 3 publication or submission has been made.
