@@ -5,6 +5,8 @@ IncidentLens helps on-call engineers trace a plausible explanation back to obser
 
 [Offline demo MP4](docs/demo.mp4) · [Final presentation](docs/Round-3.pptx) · [Demo script and handoff](docs/final.md) · [Evaluation](docs/final-evaluation.md) · [Example data](frontend/public/rotation.csv)
 
+> **Integration status (hackathon):** We implemented the Nebius Token Factory and Tavily adapters, but could not complete live integration during the hackathon. Nebius account activation was blocked at billing/promo-code setup, and Tavily live search returned an access error (HTTP 403). Team Navy contacted the organizers to request assistance with both integrations; these issues remained unresolved at the time of submission preparation. For Round 2, the organizers confirmed that a demo or alternative could be used while Nebius access was pending. We therefore provide a working local, evidence-based analysis and explicitly labeled fallback demonstration. Neither provider is represented as successfully operating live; the planned integration and limitations are documented below.
+
 ![Imported certificate incident](docs/rotation.png)
 
 ## Start locally
